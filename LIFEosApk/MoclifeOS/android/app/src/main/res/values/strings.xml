@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FinanceOS Foyer</string>
+    <string name="title_activity_main">FinanceOS Foyer</string>
+    <string name="package_name">com.moclife.financeos</string>
+    <string name="custom_url_scheme">com.moclife.financeos</string>
+</resources>

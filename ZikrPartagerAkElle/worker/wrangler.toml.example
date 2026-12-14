@@ -1,0 +1,19 @@
+name = "misbaha-rappels"
+main = "src/index.ts"
+compatibility_date = "2026-08-30"
+compatibility_flags = ["nodejs_compat"]
+
+[triggers]
+crons = ["* * * * *"]
+
+[[kv_namespaces]]
+binding = "MISBAHA_SCHEDULES"
+id = "REMPLACER_PAR_ID_KV"
+
+[vars]
+ALLOWED_ORIGIN = "https://votre-misbaha.example"
+VAPID_CONTACT = "mailto:admin@example.com"
+
+# Ajouter VAPID_PUBLIC_KEY et VAPID_PRIVATE_KEY avec :
+# npx wrangler secret put VAPID_PUBLIC_KEY
+# npx wrangler secret put VAPID_PRIVATE_KEY

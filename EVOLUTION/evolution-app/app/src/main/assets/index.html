@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#132a43">
+  <title>Zone d’Évolution</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow" id="todayLabel"></div>
+        <h1 id="pageTitle">Aujourd’hui</h1>
+      </div>
+      <button class="icon-button" id="settingsButton" aria-label="Réglages">⚙</button>
+    </header>
+
+    <main>
+      <section class="screen active" id="screen-home"></section>
+      <section class="screen" id="screen-catalog"></section>
+      <section class="screen" id="screen-progress"></section>
+      <section class="screen" id="screen-projects"></section>
+      <section class="screen" id="screen-review"></section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigation principale">
+      <button data-screen="home" class="active"><span>⌂</span><small>Aujourd’hui</small></button>
+      <button data-screen="catalog"><span>⌕</span><small>Catalogue</small></button>
+      <button data-screen="progress"><span>↗</span><small>Progrès</small></button>
+      <button data-screen="projects"><span>✦</span><small>Carte</small></button>
+      <button data-screen="review"><span>✓</span><small>Bilan</small></button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <dialog id="onboardingDialog" class="onboarding-dialog">
+    <form method="dialog" id="onboardingForm">
+      <div class="onboarding-mark">↗</div>
+      <div class="eyebrow">Bienvenue dans ta zone d’évolution</div>
+      <h2>Avance par un changement réel à la fois.</h2>
+      <p class="muted">Cette application récompense la régularité, pas la perfection. Une journée manquée ne crée aucune dette.</p>
+      <label class="field">Ton prénom ou surnom
+        <input id="onboardingName" maxlength="40" placeholder="Comment veux-tu être appelé ?" required>
+      </label>
+      <label class="field">Pourquoi veux-tu évoluer ?
+        <textarea id="onboardingWhy" rows="3" maxlength="240" placeholder="La raison que tu veux garder sous les yeux…" required></textarea>
+      </label>
+      <label class="field">Rythme hebdomadaire de départ
+        <select id="onboardingGoal">
+          <option value="3">3 occurrences — léger</option>
+          <option value="5" selected>5 occurrences — régulier</option>
+          <option value="7">7 occurrences — quotidien</option>
+        </select>
+      </label>
+      <button type="submit" class="button primary" style="width:100%;margin-top:18px">Commencer mon évolution</button>
+    </form>
+  </dialog>
+
+  <dialog id="logDialog">
+    <form method="dialog" id="logForm">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">Consigner l’action</div>
+          <h2 id="logTitle"></h2>
+        </div>
+        <button value="cancel" class="close-button" aria-label="Fermer">×</button>
+      </div>
+      <input type="hidden" id="logId">
+      <input type="hidden" id="logCode">
+      <label class="field">Date
+        <input type="date" id="logDate" required>
+      </label>
+      <label class="field">Réalisation
+        <select id="logMode">
+          <option value="full">Version complète</option>
+          <option value="minimum">Version minimale</option>
+          <option value="skipped">Non faite · 0 XP</option>
+        </select>
+      </label>
+      <label class="field">Note ou obstacle (facultatif)
+        <textarea id="logNote" rows="3" placeholder="Ce qui a aidé, gêné ou changé…"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button value="cancel" class="button secondary">Annuler</button>
+        <button type="submit" value="default" class="button primary">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="recurrenceDialog">
+    <form method="dialog" id="recurrenceForm">
+      <div class="modal-head">
+        <div>
+          <div class="eyebrow">Planifier l’échéance</div>
+          <h2 id="recurrenceTitle"></h2>
+        </div>
+        <button value="cancel" class="close-button" aria-label="Fermer">×</button>
+      </div>
+      <input type="hidden" id="recurrenceCode">
+      <p class="muted" id="recurrenceDetail" style="margin:4px 0 14px"></p>
+      <label class="field">Date du prochain rendez-vous / de la prochaine échéance
+        <input type="date" id="recurrenceDate" required>
+      </label>
+      <div class="modal-actions">
+        <button value="cancel" class="button secondary">Annuler</button>
+        <button type="submit" value="default" class="button primary">Enregistrer l’échéance</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="backupDialog">
+    <form method="dialog">
+      <div class="modal-head"><div><div class="eyebrow">Tes données</div><h2>Sauvegarde locale</h2></div><button value="cancel" class="close-button">×</button></div>
+      <p class="muted">Exporte régulièrement ta progression. Pour restaurer, colle une sauvegarde ci-dessous.</p>
+      <div class="stack">
+        <button type="button" class="button primary" id="exportBackup">Enregistrer un fichier JSON</button>
+        <button type="button" class="button primary" id="shareBackup">Partager la sauvegarde</button>
+        <button type="button" class="button secondary" id="copyBackup">Copier la sauvegarde</button>
+        <button type="button" class="button secondary" id="chooseBackupFile">Choisir un fichier JSON</button>
+        <label class="field">Importer une sauvegarde
+          <textarea id="importData" rows="5" placeholder="Colle ici le contenu JSON…"></textarea>
+        </label>
+        <button type="button" class="button secondary" id="importBackup">Restaurer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" id="settingsForm">
+      <div class="modal-head"><div><div class="eyebrow">Personnalisation</div><h2>Mes réglages</h2></div><button value="cancel" class="close-button">×</button></div>
+      <label class="field">Prénom ou surnom
+        <input id="settingsName" maxlength="40">
+      </label>
+      <label class="field">Ma raison d’évoluer
+        <textarea id="settingsWhy" rows="3" maxlength="240"></textarea>
+      </label>
+      <label class="field">Objectif par semaine pour l’action actuelle
+        <select id="settingsGoal">
+          <option value="1">1 occurrence</option><option value="2">2 occurrences</option>
+          <option value="3">3 occurrences</option><option value="4">4 occurrences</option>
+          <option value="5">5 occurrences</option><option value="6">6 occurrences</option>
+          <option value="7">7 occurrences</option>
+        </select>
+      </label>
+      <label class="toggle-row">
+        <span><b>Rappel quotidien</b><small>Notification locale, sans serveur</small></span>
+        <input type="checkbox" id="settingsReminder">
+      </label>
+      <label class="field">Heure du rappel
+        <input type="time" id="settingsReminderTime" value="19:00">
+      </label>
+      <div class="field">Jours du rappel
+        <div class="day-selector">
+          <label><input type="checkbox" data-reminder-day="1"><span>L</span></label>
+          <label><input type="checkbox" data-reminder-day="2"><span>M</span></label>
+          <label><input type="checkbox" data-reminder-day="3"><span>M</span></label>
+          <label><input type="checkbox" data-reminder-day="4"><span>J</span></label>
+          <label><input type="checkbox" data-reminder-day="5"><span>V</span></label>
+          <label><input type="checkbox" data-reminder-day="6"><span>S</span></label>
+          <label><input type="checkbox" data-reminder-day="7"><span>D</span></label>
+        </div>
+      </div>
+      <div class="stack" style="margin-top:18px">
+        <button type="submit" class="button primary">Enregistrer les réglages</button>
+        <button type="button" class="button secondary" id="openBackup">Sauvegarder ou restaurer mes données</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="actions.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+# Secrets de signature — JAMAIS dans le dépôt
+signing/
+*.jks
+*.keystore
+local.properties
+*.keystore.txt
+
+# Sorties de build
+build/
+dist/
+*.apk
+*.apk.idsig
+
+# Système
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,56 @@
+# =============================================================================
+# LifeOS — .gitignore racine (monorepo : les 7 projets sont suivis)
+# Les 6 anciens projets ne sont plus exclus : la consolidation les archive
+# progressivement dans SuperApp_LifeOS, et la CI doit pouvoir les vérifier.
+# =============================================================================
+
+# --- Secrets et signature — JAMAIS dans le dépôt -----------------------------
+**/signing/
+**/.signing/
+*.jks
+*.keystore
+local.properties
+*.pem
+*.p12
+*.cer
+
+# --- Fichiers d'environnement (sauf exemples) ---------------------------------
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env*.example
+
+# --- Dépendances et caches ----------------------------------------------------
+node_modules/
+.next/
+out/
+.turbo/
+.tespkg/
+coverage/
+*.tsbuildinfo
+
+# --- Sorties de build ----------------------------------------------------------
+build/
+dist/
+.gradle/
+*.apk
+*.aab
+*.apk.idsig
+
+# --- Artefacts de tests / scratch ---------------------------------------------
+.test-artifacts/
+TASK.md
+
+# --- Capacitor (SuperApp) ------------------------------------------------------
+SuperApp_LifeOS/android/app/src/main/assets/public/
+SuperApp_LifeOS/android/local.properties
+
+# --- IDE / système --------------------------------------------------------------
+.vscode/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+*.log

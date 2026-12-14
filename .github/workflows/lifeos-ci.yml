@@ -1,0 +1,277 @@
+name: LifeOS CI
+
+# CI monorepo : SuperApp + PWA web + projets Android.
+# (MoclifeOS et EVOLUTION/evolution-app restent hors CI : le premier est un
+# fork figé destiné à l'archivage, le second se compile uniquement sous
+# Windows via build.ps1 — aapt2/d8/apksigner locaux.)
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+# Annule les runs obsolètes d'une même branche (économie de minutes CI)
+concurrency:
+  group: lifeos-ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Garde-fou : aucun secret/keystore ne doit jamais entrer dans le dépôt
+  # ---------------------------------------------------------------------------
+  no-secrets:
+    name: "Garde-fou : aucun secret committé"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Vérifier l'absence de fichiers sensibles
+        run: |
+          LEAKS=$(git ls-files | { grep -Ei '\.(jks|keystore|p12|pem)$|(^|/)local\.properties$|(^|/)signing/' || true; })
+          if [ -n "$LEAKS" ]; then
+            echo "::error::Fichiers sensibles détectés dans le dépôt : $LEAKS"
+            exit 1
+          fi
+          echo "Aucun secret détecté."
+
+  # ---------------------------------------------------------------------------
+  # Détection des projets modifiés (GitHub Actions n'accepte pas de filtre
+  # `paths` au niveau d'un job : on calcule les changements ici, puis chaque
+  # job se conditionne avec `if:`). Sur workflow_dispatch, tout est exécuté.
+  # ---------------------------------------------------------------------------
+  changes:
+    name: "Projets modifiés"
+    runs-on: ubuntu-latest
+    outputs:
+      superapp: ${{ steps.filter.outputs.superapp }}
+      sololeveling: ${{ steps.filter.outputs.sololeveling }}
+      misbaha: ${{ steps.filter.outputs.misbaha }}
+      android: ${{ steps.filter.outputs.android }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Filtrer par chemin
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            workflow: &workflow
+              - ".github/workflows/lifeos-ci.yml"
+            superapp:
+              - *workflow
+              - "SuperApp_LifeOS/**"
+            sololeveling:
+              - *workflow
+              - "Sololeveling/**"
+            misbaha:
+              - *workflow
+              - "ZikrPartagerAkElle/**"
+            android:
+              - *workflow
+              - "napk/**"
+              - "PersoNsPiritual_Life/**"
+
+  # ---------------------------------------------------------------------------
+  # SuperApp LifeOS (Next.js) : lint + typecheck + tests + build
+  # ---------------------------------------------------------------------------
+  superapp:
+    name: "SuperApp LifeOS (Node 22)"
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.superapp == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: SuperApp_LifeOS
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: SuperApp_LifeOS/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: TypeScript
+        run: npx tsc --noEmit --pretty false
+
+      - name: Tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+  # ---------------------------------------------------------------------------
+  # SuperApp : APK Android installable (debug, hors ligne) publié en artefact
+  # ---------------------------------------------------------------------------
+  superapp-apk:
+    name: "SuperApp LifeOS — APK"
+    needs: [changes, superapp]
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.superapp == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: SuperApp_LifeOS
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: SuperApp_LifeOS/package-lock.json
+
+      - name: Installer Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Installer le SDK Android
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Construire l'APK
+        env:
+          LIFEOS_JAVA_HOME: ${{ env.JAVA_HOME }}
+        run: npm run build:apk
+
+      - name: Publier l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LifeOS-apk
+          path: SuperApp_LifeOS/LifeOS.apk
+          if-no-files-found: error
+
+  # ---------------------------------------------------------------------------
+  # Sololeveling (PWA Vite) : lint + build
+  # ---------------------------------------------------------------------------
+  sololeveling:
+    name: "Sololeveling — SILENT MONARCH (PWA)"
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.sololeveling == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Sololeveling
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Sololeveling/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+  # ---------------------------------------------------------------------------
+  # Misbaha (PWA Vite) : typecheck + tests + build
+  # ---------------------------------------------------------------------------
+  misbaha:
+    name: "Misbaha — ZikrPartagerAkElle (PWA)"
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.misbaha == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ZikrPartagerAkElle
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ZikrPartagerAkElle/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm run test:run
+
+      - name: Build
+        run: npm run build
+
+  # ---------------------------------------------------------------------------
+  # Projets Android (napk « Système MK » + Mon Astre)
+  # ---------------------------------------------------------------------------
+  android:
+    name: "Android — ${{ matrix.project }}"
+    needs: changes
+    if: github.event_name == 'workflow_dispatch' || needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [napk, PersoNsPiritual_Life]
+        include:
+          - project: napk
+            artifact: mk-systeme-apk
+          - project: PersoNsPiritual_Life
+            artifact: mon-astre-apk
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configurer Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Autoriser le wrapper
+        working-directory: ${{ matrix.project }}
+        run: chmod +x gradlew
+
+      - name: Tests unitaires
+        working-directory: ${{ matrix.project }}
+        run: ./gradlew testDebugUnitTest
+
+      - name: Construire l'APK debug
+        working-directory: ${{ matrix.project }}
+        run: ./gradlew assembleDebug
+
+      - name: Publier l'APK téléchargeable
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.project }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

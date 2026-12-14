@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Silent Monarch</string>
+    <string name="title_activity_main">Silent Monarch</string>
+    <string name="package_name">com.silentmonarch.app</string>
+    <string name="custom_url_scheme">com.silentmonarch.app</string>
+</resources>

@@ -1,0 +1,19 @@
+# Secrets et configuration machine — JAMAIS dans le dépôt
+local.properties
+*.jks
+*.keystore
+signing/
+
+# Build Gradle
+.gradle/
+build/
+app/build/
+*.apk
+*.aab
+
+# IDE / système
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
